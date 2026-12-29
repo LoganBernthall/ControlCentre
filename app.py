@@ -4,8 +4,9 @@ import sys
 # Embedding another program's window needs X11 (XWayland on a Wayland desktop)
 os.environ["QT_QPA_PLATFORM"] = "xcb"
 
-from PySide6.QtCore import QProcess, Qt, QTimer
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QGridLayout, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QProcess, QSize, Qt, QTimer
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QGridLayout, QLabel, QPlainTextEdit, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 
 def make_panel(colour):
@@ -48,13 +49,24 @@ def show_vm_window(name, parent):
     ssh_panel = make_panel("#000000")
     info = QPlainTextEdit("Collecting information...")
     info.setReadOnly(True)
-    info.setStyleSheet("background-color: #b3161b; color: white; border: none;")
+    info.setStyleSheet("background-color: #1e293b; color: white; border: none;")
 
     layout = QGridLayout(dialog)
     layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(0)
     layout.addWidget(ssh_panel, 0, 0)
-    layout.addWidget(info, 0, 1)
+    # Right-hand column: a title with the system information below it
+    title = QLabel("System Information")  # placeholder title
+    title.setAlignment(Qt.AlignCenter)
+    title.setStyleSheet(
+        "background-color: #0f766e; color: white;"
+        "font-size: 16px; font-weight: bold; padding: 10px;")
+
+    right_column = QVBoxLayout()
+    right_column.setSpacing(0)
+    right_column.addWidget(title)
+    right_column.addWidget(info)
+    layout.addLayout(right_column, 0, 1)
     layout.setColumnStretch(0, 4)
     layout.setColumnStretch(1, 1)
 
@@ -89,12 +101,18 @@ def show_vm_window(name, parent):
 
 
 def make_vm_card(name):
-    card = QPushButton(name.replace("&", "&&"))
+    icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "res", "images", "Server.svg")
+    card = QToolButton()
+    card.setText(name.replace("&", "&&"))
+    card.setIcon(QIcon(icon))
+    card.setIconSize(QSize(72, 72))
+    card.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+    card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
     card.setFixedHeight(110)
     card.setCursor(Qt.PointingHandCursor)
     card.setStyleSheet(
-        "QPushButton { background-color: #18a303; color: white; border: none; }"
-        "QPushButton:hover { background-color: #1fc204; }")
+        "QToolButton { background: transparent; color: white; border: none; }"
+        "QToolButton:hover { background-color: #0f766e; border-radius: 6px; }")
     card.clicked.connect(lambda: show_vm_window(name, card.window()))
     return card
 
@@ -111,7 +129,7 @@ def show_vms(grid, names):
 
 def watch_vms(panel):
     grid = QGridLayout(panel)
-    grid.setContentsMargins(24, 24, 24, 24)
+    grid.setContentsMargins(24, 8, 24, 24)
     grid.setSpacing(24)
     grid.setAlignment(Qt.AlignTop)
     for column in range(VM_COLUMNS):
@@ -149,9 +167,9 @@ window = QWidget()
 window.setWindowTitle("Control Centre")
 window.resize(1000, 700)
 
-main_area = make_panel("#8e1d75")   # purple
-bottom_bar = make_panel("#18a303")  # green
-side_bar = make_panel("#729fcf")    # blue
+main_area = make_panel("#1e293b")   # deep slate
+bottom_bar = make_panel("#000000")  # black
+side_bar = make_panel("#334155")    # lighter slate
 
 grid = QGridLayout(window)
 grid.setContentsMargins(0, 0, 0, 0)
@@ -167,7 +185,29 @@ side_bar.setFixedWidth(160)
 grid.setRowStretch(0, 65)
 grid.setRowStretch(1, 35)
 
-watch_vms(main_area)
+# Title at the top of the blue column
+side_title = QLabel("Group Commands")  # placeholder title
+side_title.setAlignment(Qt.AlignCenter)
+side_title.setStyleSheet("color: white; font-size: 16px; font-weight: bold; padding: 10px 0;")
+
+side_layout = QVBoxLayout(side_bar)
+side_layout.setContentsMargins(4, 0, 4, 4)
+side_layout.addWidget(side_title)
+side_layout.addStretch()  # keeps the title (and later buttons) at the top
+
+# Title above the VM boxes
+vm_title = QLabel("Virtual Machines")  # placeholder title
+vm_title.setAlignment(Qt.AlignCenter)
+vm_title.setStyleSheet("color: white; font-size: 16px; font-weight: bold; padding: 10px;")
+
+vm_area = QWidget()  # holds the boxes, below the title
+main_layout = QVBoxLayout(main_area)
+main_layout.setContentsMargins(0, 0, 0, 0)
+main_layout.setSpacing(0)
+main_layout.addWidget(vm_title)
+main_layout.addWidget(vm_area, 1)
+
+watch_vms(vm_area)
 
 window.show()
 monitor = start_monitor(bottom_bar)

@@ -188,6 +188,32 @@ def update_all(button):
     process.start(sys.executable, ["-u", os.path.join(folder, "UpdateAll.py")])
     dialog.show()
 
+def reboot_all(button):
+    window = button.window()
+    answer = QMessageBox.question(
+        window, "Reboot All",
+        "Reboot VMs?")
+    if answer != QMessageBox.Yes:
+        return
+
+    dialog = QDialog(window)
+    dialog.setWindowTitle("Reboot All")
+    dialog.resize(700, 450)
+    log = QPlainTextEdit()
+    log.setReadOnly(True)
+    QVBoxLayout(dialog).addWidget(log)
+
+    # Owned by the main window, so closing the log doesn't stop the run
+    process = QProcess(window)
+    process.setProcessChannelMode(QProcess.MergedChannels)
+    process.readyReadStandardOutput.connect(lambda: log.appendPlainText(
+        bytes(process.readAllStandardOutput()).decode(errors="replace").rstrip()))
+    process.finished.connect(lambda: (button.setEnabled(True), dialog.show()))
+
+    button.setEnabled(False)  # stops a second run starting on top of this one
+    folder = os.path.dirname(os.path.abspath(__file__))
+    process.start(sys.executable, ["-u", os.path.join(folder, "RebootAll.py")])
+    dialog.show()
 
 app = QApplication(sys.argv)
 
@@ -230,7 +256,17 @@ update_button.setStyleSheet(
     "QPushButton:disabled { background-color: #475569; }")
 update_button.clicked.connect(lambda: update_all(update_button))
 side_layout.addWidget(update_button)
-side_layout.addStretch()  # keeps the title (and later buttons) at the top
+#side_layout.addStretch()  # keeps the title (and later buttons) at the top
+
+reboot_button = QPushButton("Reboot All")
+reboot_button.setStyleSheet(
+    "QPushButton { background-color: #0f766e; color: white; border: none;"
+    " border-radius: 4px; padding: 8px; }"
+    "QPushButton:hover { background-color: #0d9488; }"
+    "QPushButton:disabled { background-color: #475569; }")
+reboot_button.clicked.connect(lambda: reboot_all(reboot_button))
+side_layout.addWidget(reboot_button)
+side_layout.addStretch()
 
 # Title above the VM boxes
 vm_title = QLabel("Virtual Machines")  # placeholder title

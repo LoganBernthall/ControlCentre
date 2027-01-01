@@ -78,6 +78,6 @@ Click a VM to open its terminal and information window. Keep the mouse over the 
 ## Roadmap
 
 - [ ] Snapshot all
-- [ ] Reboot all
+- [X] Reboot all
 - [ ] Shut down all
 - [ ] Start all

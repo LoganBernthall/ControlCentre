@@ -215,6 +215,33 @@ def reboot_all(button):
     process.start(sys.executable, ["-u", os.path.join(folder, "RebootAll.py")])
     dialog.show()
 
+def shutdown_all(button):
+    window = button.window()
+    answer = QMessageBox.question(
+        window, "Shutdown All",
+        "Shutdown VMs?")
+    if answer != QMessageBox.Yes:
+        return
+
+    dialog = QDialog(window)
+    dialog.setWindowTitle("Shutdown All")
+    dialog.resize(700, 450)
+    log = QPlainTextEdit()
+    log.setReadOnly(True)
+    QVBoxLayout(dialog).addWidget(log)
+
+    # Owned by the main window, so closing the log doesn't stop the run
+    process = QProcess(window)
+    process.setProcessChannelMode(QProcess.MergedChannels)
+    process.readyReadStandardOutput.connect(lambda: log.appendPlainText(
+        bytes(process.readAllStandardOutput()).decode(errors="replace").rstrip()))
+    process.finished.connect(lambda: (button.setEnabled(True), dialog.show()))
+
+    button.setEnabled(False)  # stops a second run starting on top of this one
+    folder = os.path.dirname(os.path.abspath(__file__))
+    process.start(sys.executable, ["-u", os.path.join(folder, "ShutdownAll.py")])
+    dialog.show()
+
 app = QApplication(sys.argv)
 
 window = QWidget()
@@ -266,6 +293,16 @@ reboot_button.setStyleSheet(
     "QPushButton:disabled { background-color: #475569; }")
 reboot_button.clicked.connect(lambda: reboot_all(reboot_button))
 side_layout.addWidget(reboot_button)
+#side_layout.addStretch()
+
+shutdown_button = QPushButton("Shutdown All")
+shutdown_button.setStyleSheet(
+    "QPushButton { background-color: #0f766e; color: white; border: none;"
+    " border-radius: 4px; padding: 8px; }"
+    "QPushButton:hover { background-color: #0d9488; }"
+    "QPushButton:disabled { background-color: #475569; }")
+shutdown_button.clicked.connect(lambda: shutdown_all(shutdown_button))
+side_layout.addWidget(shutdown_button)
 side_layout.addStretch()
 
 # Title above the VM boxes

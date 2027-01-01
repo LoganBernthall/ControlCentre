@@ -22,7 +22,8 @@ control-centre/
 │   └── Server.svg      VM icon
 └── scripts/linux/
     ├── SysDiscovery.sh
-    └── UpdateSystem.sh
+    ├── UpdateSystem.sh
+    └── install.sh
 ```
 
 ## Requirements
@@ -42,11 +43,11 @@ control-centre/
 ## Installation
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install PySide6
+sh scripts/linux/install.sh
 podman build -t htop-monitor .
 ```
+
+`scripts/linux/install.sh` creates the virtual environment and adds the launcher.
 
 ## Usage
 

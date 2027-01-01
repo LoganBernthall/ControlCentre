@@ -6,7 +6,7 @@ os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 from PySide6.QtCore import QProcess, QSize, Qt, QTimer
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QDialog, QFrame, QGridLayout, QLabel, QPlainTextEdit, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QFrame, QGridLayout, QLabel, QMessageBox, QPushButton, QPlainTextEdit, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 
 def make_panel(colour):
@@ -161,6 +161,34 @@ def watch_vms(panel):
     refresh()
 
 
+def update_all(button):
+    window = button.window()
+    answer = QMessageBox.question(
+        window, "Update All",
+        "Install updates on all running VMs?\nNo snapshot is taken first.")
+    if answer != QMessageBox.Yes:
+        return
+
+    dialog = QDialog(window)
+    dialog.setWindowTitle("Update All")
+    dialog.resize(700, 450)
+    log = QPlainTextEdit()
+    log.setReadOnly(True)
+    QVBoxLayout(dialog).addWidget(log)
+
+    # Owned by the main window, so closing the log doesn't stop the run
+    process = QProcess(window)
+    process.setProcessChannelMode(QProcess.MergedChannels)
+    process.readyReadStandardOutput.connect(lambda: log.appendPlainText(
+        bytes(process.readAllStandardOutput()).decode(errors="replace").rstrip()))
+    process.finished.connect(lambda: (button.setEnabled(True), dialog.show()))
+
+    button.setEnabled(False)  # stops a second run starting on top of this one
+    folder = os.path.dirname(os.path.abspath(__file__))
+    process.start(sys.executable, ["-u", os.path.join(folder, "UpdateAll.py")])
+    dialog.show()
+
+
 app = QApplication(sys.argv)
 
 window = QWidget()
@@ -193,6 +221,15 @@ side_title.setStyleSheet("color: white; font-size: 16px; font-weight: bold; padd
 side_layout = QVBoxLayout(side_bar)
 side_layout.setContentsMargins(4, 0, 4, 4)
 side_layout.addWidget(side_title)
+
+update_button = QPushButton("Update All")
+update_button.setStyleSheet(
+    "QPushButton { background-color: #0f766e; color: white; border: none;"
+    " border-radius: 4px; padding: 8px; }"
+    "QPushButton:hover { background-color: #0d9488; }"
+    "QPushButton:disabled { background-color: #475569; }")
+update_button.clicked.connect(lambda: update_all(update_button))
+side_layout.addWidget(update_button)
 side_layout.addStretch()  # keeps the title (and later buttons) at the top
 
 # Title above the VM boxes
